@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **drift: a migration with an annotated `operations` list is no longer skipped.**
+  `operations: list = [...]` and `operations: ClassVar[list] = [...]` are read like
+  a plain assignment, so their models are not reported as never migrated (#455).
 - **nplusone: actionable advice for cache-bypassing related-manager calls.**
   Simple filtered reads now suggest `Prefetch(..., queryset=..., to_attr=...)`
   and reading the stored list. Other cache-bypassing calls suggest moving or

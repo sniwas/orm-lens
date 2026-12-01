@@ -11,6 +11,7 @@ Run: python -m unittest discover cli/tests -v
 
 from __future__ import annotations
 
+import ast
 import tempfile
 import unittest
 from pathlib import Path
@@ -21,6 +22,7 @@ from orm_lens.drift import (
     LEGEND_LINES,
     DriftReport,
     ModelDrift,
+    _operations,
     detect_drift,
     format_drift,
     replay_app,
@@ -1309,3 +1311,18 @@ class BlockingPolicyTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AnnotatedOperationsTest(unittest.TestCase):
+    def _created(self, body: str) -> list[str]:
+        tree = ast.parse(f"class Migration(migrations.Migration):\n{body}")
+        return [call.args[0].value for call in _operations(tree)]
+
+    def test_annotated_lists_are_read(self) -> None:
+        for annotation in ("list", "ClassVar[list]"):
+            body = f'    operations: {annotation} = [migrations.DeleteModel("Order")]\n'
+            self.assertEqual(self._created(body), ["Order"], annotation)
+
+    def test_annotation_without_a_value_keeps_the_earlier_list(self) -> None:
+        body = '    operations = [migrations.DeleteModel("Order")]\n    operations: list\n'
+        self.assertEqual(self._created(body), ["Order"])
